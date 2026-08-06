@@ -1391,6 +1391,72 @@ func TestAutologousFilter(t *testing.T) {
 	}
 }
 
+func TestMigrateFilter(t *testing.T) {
+	// test MigrateFilter
+
+	var nr int
+	{
+		fmt.Printf("TestMigrateFilter case %d. real chunk data movement (insert) must be filtered\n", nr)
+		nr++
+
+		filter := new(MigrateFilter)
+		log := &oplog.PartialLog{
+			ParsedLog: oplog.ParsedLog{
+				Operation:   "i",
+				Namespace:   "test_shard_db.test_collection",
+				FromMigrate: true,
+			},
+		}
+		assert.Equal(t, true, filter.Filter(log), "insert with fromMigrate=true should be filtered")
+	}
+
+	{
+		fmt.Printf("TestMigrateFilter case %d. real chunk data movement (delete) must be filtered\n", nr)
+		nr++
+
+		filter := new(MigrateFilter)
+		log := &oplog.PartialLog{
+			ParsedLog: oplog.ParsedLog{
+				Operation:   "d",
+				Namespace:   "test_shard_db.test_collection",
+				FromMigrate: true,
+			},
+		}
+		assert.Equal(t, true, filter.Filter(log), "delete with fromMigrate=true should be filtered")
+	}
+
+	{
+		fmt.Printf("TestMigrateFilter case %d. DDL (create) with fromMigrate=true must NOT be filtered\n", nr)
+		nr++
+
+		filter := new(MigrateFilter)
+		log := &oplog.PartialLog{
+			ParsedLog: oplog.ParsedLog{
+				Operation:   "c",
+				Namespace:   "test_sharding_db.$cmd",
+				FromMigrate: true,
+			},
+		}
+		assert.Equal(t, false, filter.Filter(log),
+			"create command with fromMigrate=true is collection/chunk metadata init, not real data movement")
+	}
+
+	{
+		fmt.Printf("TestMigrateFilter case %d. fromMigrate=false must NOT be filtered\n", nr)
+		nr++
+
+		filter := new(MigrateFilter)
+		log := &oplog.PartialLog{
+			ParsedLog: oplog.ParsedLog{
+				Operation:   "i",
+				Namespace:   "test_shard_db.test_collection",
+				FromMigrate: false,
+			},
+		}
+		assert.Equal(t, false, filter.Filter(log), "fromMigrate=false should not be filtered")
+	}
+}
+
 // only for print
 func TestComputeHash(t *testing.T) {
 	// test ComputeHash

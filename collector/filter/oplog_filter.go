@@ -215,8 +215,12 @@ func (filter *DDLFilter) Filter(log *oplog.PartialLog) bool {
 type MigrateFilter struct {
 }
 
+// Filter returns true only for actual chunk data movement (insert/delete/update oplogs
+// carrying fromMigrate=true). DDL oplogs (op == "c", e.g. create/createIndexes/drop) can also
+// carry fromMigrate=true when a sharded collection/chunk is initialized, but they don't move
+// any data, so they must not be treated as a chunk migration.
 func (filter *MigrateFilter) Filter(log *oplog.PartialLog) bool {
-	return log.FromMigrate
+	return log.FromMigrate && log.Operation != "c"
 }
 
 // NamespaceFilter
